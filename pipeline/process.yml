@@ -1,0 +1,48 @@
+name: معالجة الفيديوهات
+
+on:
+  push:
+    paths: ["jobs/**.json"]
+  workflow_dispatch:
+
+concurrency:
+  group: video-jobs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تثبيت الأدوات
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-ui-core > /dev/null
+          pip install -q gdown
+          ffmpeg -version | head -1
+          fc-list | grep -i "kufi" | head -3 || echo "خط الكوفي مش موجود، هيستخدم البديل"
+
+      - name: تنفيذ الشغلانات
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x scripts/*.sh
+          python3 scripts/run_jobs.py || echo "JOB_FAILED=1" >> "$GITHUB_ENV"
+
+      - name: حفظ النتايج في الريبو
+        if: always()
+        run: |
+          git config user.name "mishko-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add results/ || true
+          git diff --cached --quiet || git commit -m "نتايج الشغلانات"
+          git pull --rebase -q && git push
+
+      - name: الحالة النهائية
+        if: env.JOB_FAILED == '1'
+        run: exit 1
