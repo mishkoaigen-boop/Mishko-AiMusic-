@@ -1,0 +1,16 @@
+# ملفات ثقيلة: احفظ روابطها داخل brief.md
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.flac
+*.flp
+projects/*/assets/*
+!projects/*/assets/.gitkeep
+
+# نظام
+.DS_Store
+__pycache__/
+*.pyc
+.env
+_work/
